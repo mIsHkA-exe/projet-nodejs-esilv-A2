@@ -1,0 +1,51 @@
+### Ingrédients — liste
+GET http://localhost:3000/api/ingredients
+
+### Recherche par nom + filtre par unité + tri
+GET http://localhost:3000/api/ingredients?search=s&unit=g&sort=-name
+
+### Pagination
+GET http://localhost:3000/api/ingredients?page=2&itemsPerPage=3
+
+### Détail
+GET http://localhost:3000/api/ingredients/1
+
+### 404
+GET http://localhost:3000/api/ingredients/999999
+
+### Création
+POST http://localhost:3000/api/ingredients
+Content-Type: application/json
+
+{
+    "name": "Basilic",
+    "unit": "botte"
+}
+
+### 422 nom déjà existant
+POST http://localhost:3000/api/ingredients
+Content-Type: application/json
+
+{
+    "name": "Farine",
+    "unit": "g"
+}
+
+### 422 champs manquants
+POST http://localhost:3000/api/ingredients
+Content-Type: application/json
+
+{
+    "name": ""
+}
+
+### Modification (admin, 403 sinon)
+PATCH http://localhost:3000/api/ingredients/1
+Content-Type: application/json
+
+{
+    "unit": "kg"
+}
+
+### Suppression (admin, 403 sinon ; 409 si utilisé dans une recette)
+DELETE http://localhost:3000/api/ingredients/1
