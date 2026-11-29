@@ -8,6 +8,8 @@ services:
       - 3000:3000
     environment:
       DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWD}@database:5432/${DB_NAME}"
+    env_file:
+      - .env
     command: sh -c "npm ci && npm run dev"
     depends_on:
       - database
