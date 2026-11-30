@@ -49,3 +49,17 @@ Content-Type: application/json
 
 ### Suppression (admin, 403 sinon ; 409 si utilisé dans une recette)
 DELETE http://localhost:3000/api/ingredients/1
+@baseUrl = http://localhost:3000/api
+
+### Inscription
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "carole@recettes.test", "password": "Password123!", "nom": "Petit", "prenom": "Carole" }
+
+### Connexion
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "carole@recettes.test", "password": "Password123!" }

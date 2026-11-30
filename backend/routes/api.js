@@ -1,9 +1,14 @@
-import { Router } from "express";
+import { Router } from 'express'
+import apiAuth from './auth.routes.js'
+import apiAdmin from './apiAdmin.js'
 import ingredientRouter from "./ingredient.js";
 import recipeRouter from "./recipes.js";
 
 const router= new Router();
+
 router.use("/ingredients", ingredientRouter);
 router.use("/recipes", recipeRouter);
+router.use("/auth", apiAuth) ;
+router.use("/admin", apiAdmin) ;
 
-export default router;
+export default router ;
