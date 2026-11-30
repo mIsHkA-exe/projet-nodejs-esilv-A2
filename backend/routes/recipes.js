@@ -3,7 +3,7 @@ import {Op} from "sequelize";
 import {connection, Recipe, Ingredient, RecipeIngredient, RecipeShare, User} from "../models/associations.js";
 import isAuth from "../middlewares/isAuth.js";
 import checkId from "../middlewares/checkId.js";
-import canAccess from "../middlewares/canAcces.js";
+import canAccess from "../utils/canAcces.js";
 
 const router= new Router();
 
