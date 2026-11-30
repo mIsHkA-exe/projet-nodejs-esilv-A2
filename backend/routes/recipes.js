@@ -1,0 +1,251 @@
+import {Router} from "express";
+import {Op} from "sequelize";
+import {connection, Recipe, Ingredient, RecipeIngredient, RecipeShare, User} from "../models/associations.js";
+import isAuth from "../middlewares/isAuth.js";
+import checkId from "../middlewares/checkId.js";
+import canAccess from "../middlewares/canAcces.js";
+
+const router= new Router();
+
+const recipeIncludes= [
+    {model: User, as: "author", attributes: ["id", "email", "nom", "prenom"]},
+    {model: Ingredient, as: "ingredients", through: {attributes: ["quantity"]}}
+];
+
+//?search=crepes&visibility=public&onlyMine=true&sort=-createdAt&page=1&itemsPerPage=10
+router.get('', isAuth, async (req, res) => {
+    const {page, itemsPerPage= 10, sort, search, visibility, onlyMine}= req.query;
+    const filters= {};
+    const otherParams= {};
+
+    if (search) {
+        filters.title= {[Op.iLike]: `%${search}%`};
+    }
+    if (visibility) {
+        filters.visibility= visibility;
+    }
+    if (onlyMine === "true") {
+        filters.user_id= req.user.id;
+    }
+
+    //un utilisateur voit ses recettes, les publiques et celles partagées avec lui (l'admin voit tout)
+    if (req.user.role !== "admin") {
+        const shares= await RecipeShare.findAll({where: {user_id: req.user.id}});
+        filters[Op.or]= [
+            {user_id: req.user.id},
+            {visibility: "public"},
+            {visibility: "shared", id: shares.map(share => share.recipe_id)}
+        ];
+    }
+
+    if (page) {
+        otherParams.offset= (page-1)*itemsPerPage;
+        otherParams.limit= itemsPerPage;
+    }
+    if (sort) {
+        const direction= sort.startsWith("-") ? "DESC":"ASC";
+        const key= sort.startsWith("-") ? sort.slice(1):sort;
+
+        if (["title", "servings", "visibility", "createdAt"].includes(key)) {
+            otherParams.order= [[key, direction]];
+        }
+    }
+
+    const recipes= await Recipe.findAll({
+        where: filters,
+        include: recipeIncludes,
+        ...otherParams
+    });
+
+    res.json(recipes);
+});
+
+
+//body: {title, instructions, servings, visibility, ingredients: [{ingredient_id, quantity}]}
+router.post('', isAuth, async (req, res) => {
+    const {title, instructions, servings, visibility, ingredients= []}= req.body;
+
+    if (!Array.isArray(ingredients) || ingredients.some(item => !item.ingredient_id || !(Number(item.quantity) >= 0) || item.quantity === "")) {
+        return res.status(422).json({ingredients: ["Chaque ingrédient doit avoir un ingredient_id et une quantité"]});
+    }
+
+    const t= await connection.transaction();
+
+    try {
+        //l'auteur est toujours l'utilisateur connecté
+        const recipe= await Recipe.create({
+            title, instructions, servings, visibility,
+            user_id: req.user.id
+        }, {transaction: t});
+
+        await RecipeIngredient.bulkCreate(
+            ingredients.map(item => ({
+                recipe_id: recipe.id,
+                ingredient_id: item.ingredient_id,
+                quantity: item.quantity
+            })),
+            {transaction: t}
+        );
+
+        await t.commit();
+
+        const createdRecipe= await Recipe.findByPk(recipe.id, {include: recipeIncludes});
+        res.status(201).json(createdRecipe);
+    } catch (error) {
+        if (!t.finished) await t.rollback();
+        if (error.name === "SequelizeValidationError" || error.name === "SequelizeUniqueConstraintError") {
+            const errors= {};
+            for (const item of error.errors) {
+                errors[item.path]= [...(errors[item.path] ?? []), item.message];
+            }
+            res.status(422).json(errors);
+        } else if (error.name === "SequelizeForeignKeyConstraintError") {
+            res.status(422).json({ingredients: ["Ingrédient inconnu"]});
+        } else {
+            console.error(error);
+            res.sendStatus(500);
+        }
+    }
+});
+
+
+router.get('/:id', isAuth, checkId, async (req, res) => {
+    const id= req.params.id;
+    const recipe= await Recipe.findByPk(id, {include: recipeIncludes});
+
+    if (!recipe) return res.sendStatus(404);
+    if (!(await canAccess(req.user, recipe, "read"))) return res.sendStatus(403);
+
+    res.json(recipe);
+});
+
+
+//seul le propriétaire ou l'admin peut modifié, si ingredients est envoyé, la liste est remplacé
+router.patch('/:id', isAuth, checkId, async (req, res) => {
+    const id= req.params.id;
+    const {title, instructions, servings, visibility, ingredients}= req.body;
+
+    if (ingredients !== undefined && (!Array.isArray(ingredients) || ingredients.some(item => !item.ingredient_id || !(Number(item.quantity) >= 0) || item.quantity === ""))) {
+        return res.status(422).json({ingredients: ["Chaque ingrédient doit avoir un ingredient_id et une quantité"]});
+    }
+
+    const recipe= await Recipe.findByPk(id);
+    if (!recipe) return res.sendStatus(404);
+    if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+
+    const t= await connection.transaction();
+
+    try {
+        await recipe.update({title, instructions, servings, visibility}, {transaction: t});
+
+        if (ingredients !== undefined) {
+            await RecipeIngredient.destroy({where: {recipe_id: id}, transaction: t});
+            await RecipeIngredient.bulkCreate(
+                ingredients.map(item => ({
+                    recipe_id: id,
+                    ingredient_id: item.ingredient_id,
+                    quantity: item.quantity
+                })),
+                {transaction: t}
+            );
+        }
+
+        await t.commit();
+
+        const updatedRecipe= await Recipe.findByPk(id, {include: recipeIncludes});
+        res.json(updatedRecipe);
+    } catch (error) {
+        if (!t.finished) await t.rollback();
+        if (error.name === "SequelizeValidationError" || error.name === "SequelizeUniqueConstraintError") {
+            const errors= {};
+            for (const item of error.errors) {
+                errors[item.path]= [...(errors[item.path] ?? []), item.message];
+            }
+            res.status(422).json(errors);
+        } else if (error.name === "SequelizeForeignKeyConstraintError") {
+            res.status(422).json({ingredients: ["Ingrédient inconnu"]});
+        } else {
+            console.error(error);
+            res.sendStatus(500);
+        }
+    }
+});
+
+
+router.delete('/:id', isAuth, checkId, async (req, res) => {
+    const id= req.params.id;
+
+    try {
+        const recipe= await Recipe.findByPk(id);
+        if (!recipe) return res.sendStatus(404);
+        if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+
+        //les lignes d'ingrédients et de partage partent avec elle (ON DELETE CASCADE)
+        await recipe.destroy();
+        res.sendStatus(204);
+    } catch (error) {
+        console.error(error);
+        res.sendStatus(500);
+    }
+});
+
+
+
+//body: {user_id}
+router.post('/:id/share', isAuth, checkId, async (req, res) => {
+    const id= req.params.id;
+    const {user_id}= req.body;
+
+    const recipe= await Recipe.findByPk(id);
+    if (!recipe) return res.sendStatus(404);
+    if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+
+    if (!Number.isInteger(user_id)) return res.status(422).json({user_id: ["user_id est obligatoire"]});
+    if (user_id === recipe.user_id) return res.status(422).json({user_id: ["La recette appartient déjà à cet utilisateur"]});
+
+    try {
+        const share= await RecipeShare.create({recipe_id: id, user_id});
+
+        //une recette privée devient "shared", sinon le partage ne servirait à rien
+        if (recipe.visibility === "private") {
+            await recipe.update({visibility: "shared"});
+        }
+
+        res.status(201).json(share);
+    } catch (error) {
+        if (error.name === "SequelizeUniqueConstraintError") {
+            res.status(422).json({user_id: ["Recette déjà partagée avec cet utilisateur"]});
+        } else if (error.name === "SequelizeForeignKeyConstraintError") {
+            res.status(404).json({user_id: ["Utilisateur introuvable"]});
+        } else {
+            console.error(error);
+            res.sendStatus(500);
+        }
+    }
+});
+
+
+
+router.delete('/:id/share/:userId', isAuth, checkId, async (req, res) => {
+    const {id, userId}= req.params;
+
+    if (Number.isNaN(Number(userId))) return res.sendStatus(404);
+
+    try {
+        const recipe= await Recipe.findByPk(id);
+        if (!recipe) return res.sendStatus(404);
+        if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+
+        const nbDeleted= await RecipeShare.destroy({
+            where: {recipe_id: id, user_id: userId}
+        });
+
+        if (!nbDeleted) return res.sendStatus(404);
+        res.sendStatus(204);
+    } catch (error) {
+        console.error(error);
+        res.sendStatus(500);
+    }
+});
+
+export default router;
