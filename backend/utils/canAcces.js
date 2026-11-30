@@ -6,7 +6,7 @@ import {
 } from "../models/associations.js";
 
 export default async function canAccess(user, ressource, action = "read") {
-  if (action !== "read" || action !== "write") return false;
+  if (action !== "read" && action !== "write") return false;
   if (user.role === "admin") return true;
   if (ressource instanceof Recipe || ressource instanceof ShoppingList) {
     if (ressource.user_id === user.id) return true;
