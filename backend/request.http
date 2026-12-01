@@ -51,15 +51,140 @@ Content-Type: application/json
 DELETE http://localhost:3000/api/ingredients/1
 @baseUrl = http://localhost:3000/api
 
-### Inscription
-POST {{baseUrl}}/auth/register
-Content-Type: application/json
+############################################################
+# 0. PRÉPARATION — à lancer dans l'ordre
+############################################################
 
-{ "email": "carole@recettes.test", "password": "Password123!", "nom": "Petit", "prenom": "Carole" }
-
-### Connexion
-# @name login
+### Connexion admin
+# @name adminLogin
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{ "email": "carole@recettes.test", "password": "Password123!" }
+{ "email": "admin@recettes.test", "password": "Password123!" }
+
+### Connexion Alice (simple utilisateur)
+# @name aliceLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "alice@recettes.test", "password": "Password123!" }
+
+### Création d'un compte de test (Zoé), supprimé à la fin → 201
+# @name zoe
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "zoe@recettes.test", "password": "Password123!", "nom": "Test", "prenom": "Zoé" }
+
+### local var
+@admin = Bearer {{adminLogin.response.body.token}}
+@alice = Bearer {{aliceLogin.response.body.token}}
+@zoeId = {{zoe.response.body.id}}
+@adminId = {{adminLogin.response.body.user.id}}
+
+############################################################
+# 1. PROTECTION DU ROUTEUR
+############################################################
+
+### Sans token → 401
+GET {{baseUrl}}/admin/users
+
+### Token d'Alice → 403
+GET {{baseUrl}}/admin/users
+Authorization: {{alice}}
+
+############################################################
+# 2. LISTE DES UTILISATEURS
+############################################################
+
+### Page 1 → 200, total = nombre total de comptes
+GET {{baseUrl}}/admin/users?page=1
+Authorization: {{admin}}
+
+### Tri par nom décroissant → 200
+GET {{baseUrl}}/admin/users?sort=-nom
+Authorization: {{admin}}
+
+### Tri sur une colonne interdite → 200, tri par défaut
+GET {{baseUrl}}/admin/users?sort=passwd
+Authorization: {{admin}}
+
+### Recherche insensible à la casse → 200, Alice trouvée
+GET {{baseUrl}}/admin/users?search=MARTIN
+Authorization: {{admin}}
+
+### Page invalide → 200 page 1 (ou 400), jamais 500
+GET {{baseUrl}}/admin/users?page=-1
+Authorization: {{admin}}
+
+############################################################
+# 3. DÉTAIL D'UN UTILISATEUR
+############################################################
+
+### Zoé → 200, sans passwd
+GET {{baseUrl}}/admin/users/{{zoeId}}
+Authorization: {{admin}}
+
+### Id inexistant → 404
+GET {{baseUrl}}/admin/users/999999
+Authorization: {{admin}}
+
+### Id non numérique → 400
+GET {{baseUrl}}/admin/users/abc
+Authorization: {{admin}}
+
+############################################################
+# 4. CHANGEMENT DE RÔLE
+############################################################
+
+### Zoé → admin : 200, role "admin" dans la réponse
+PATCH {{baseUrl}}/admin/users/{{zoeId}}/role
+Authorization: {{admin}}
+Content-Type: application/json
+
+{ "role": "admin" }
+
+### Zoé → user : 200 (il reste un autre admin)
+PATCH {{baseUrl}}/admin/users/{{zoeId}}/role
+Authorization: {{admin}}
+Content-Type: application/json
+
+{ "role": "user" }
+
+### Rôle invalide → 400
+PATCH {{baseUrl}}/admin/users/{{zoeId}}/role
+Authorization: {{admin}}
+Content-Type: application/json
+
+{ "role": "superadmin" }
+
+### L'admin se rétrograde lui-même → 409
+PATCH {{baseUrl}}/admin/users/{{adminId}}/role
+Authorization: {{admin}}
+Content-Type: application/json
+
+{ "role": "user" }
+
+############################################################
+# 5. STATISTIQUES
+############################################################
+
+### Stats → 200, avec les totaux et les répartitions
+GET {{baseUrl}}/admin/stats
+Authorization: {{admin}}
+
+############################################################
+# 6. SUPPRESSION — en dernier
+############################################################
+
+### L'admin se supprime lui-même → 409
+DELETE {{baseUrl}}/admin/users/{{adminId}}
+Authorization: {{admin}}
+
+### Suppression de Zoé → 204
+DELETE {{baseUrl}}/admin/users/{{zoeId}}
+Authorization: {{admin}}
+
+### Zoé n'existe plus → 404
+GET {{baseUrl}}/admin/users/{{zoeId}}
+Authorization: {{admin}}

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import apiAuth from './auth.routes.js'
-import apiAdmin from './apiAdmin.js'
+import apiAdmin from './admin.routes.js'
 import ingredientRouter from "./ingredient.js";
 import recipeRouter from "./recipes.js";
 
