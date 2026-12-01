@@ -1,5 +1,5 @@
 import express from "express";
-import apiRouter from './routes/api.js'
+import apiRouter from "./routes/api.js";
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -13,6 +13,6 @@ app.get("/health", (req, res) => {
 
 app.use("/api", apiRouter);
 
-app.listen(PORT,  () => {
+app.listen(PORT, () => {
   console.log("Server is listening");
 });

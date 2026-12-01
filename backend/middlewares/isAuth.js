@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import User from "../models/associations.js";
+import {User} from "../models/associations.js";
 
 export default async function isAuth(req, res, next) {
   const { authorization } = req.headers;

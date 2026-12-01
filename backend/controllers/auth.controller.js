@@ -66,3 +66,8 @@ export async function register(req, res) {
   res.sendStatus(500);
 }
 
+export async function me(req , res) {
+  const user  = req.user ;
+  if (user) res.status(200).json({user : user});
+  res.sendStatus(401)
+}
