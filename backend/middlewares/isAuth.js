@@ -1,10 +1,10 @@
 import jwt from "jsonwebtoken";
-import User from "../models/associations.js";
+import { User } from "../models/associations.js";
 
 export default async function isAuth(req, res, next) {
   const { authorization } = req.headers;
   if (!authorization) return res.sendStatus(401);
-  if (!authorization.startsWith("Bearer ")) return req.sendStatus(401);
+  if (!authorization.startsWith("Bearer ")) return res.sendStatus(401);
   const token = authorization.split(" ")[1];
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
