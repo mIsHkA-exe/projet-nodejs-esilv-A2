@@ -28,13 +28,11 @@ export async function listUser(req, res) {
   otherParams.limit = limit;
   const dataChunk = await User.findAll({ where: filters, ...otherParams });
   if (dataChunk) {
-    res
-      .status(200)
-      .json({
-        data: dataChunk,
-        limit: otherParams.limit,
-        total: dataChunk.length,
-      });
+    res.status(200).json({
+      data: dataChunk,
+      limit: otherParams.limit,
+      total: dataChunk.length,
+    });
   }
 }
 
@@ -73,7 +71,7 @@ export async function deleteUser(req, res) {
 
 function toCountMap(rows, key) {
   return Object.fromEntries(rows.map((row) => [row[key], Number(row.count)]));
-} // La fonction ci-dessus permet de transformé les resultats du count (à la base groupé ) en objet explicite
+} //La fonction ci-dessus permet de transformé les resultats du count (à la base groupé ) en objet explicite
 
 export async function stats(req, res) {
   const [
@@ -102,4 +100,3 @@ export async function stats(req, res) {
     shoppingLists: { total: nbShoppingLists },
   });
 }
-
