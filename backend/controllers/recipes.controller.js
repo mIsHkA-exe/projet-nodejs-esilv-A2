@@ -1,11 +1,6 @@
-import {Router} from "express";
 import {Op} from "sequelize";
 import {connection, Recipe, Ingredient, RecipeIngredient, RecipeShare, User} from "../models/associations.js";
-import isAuth from "../middlewares/isAuth.js";
-import checkId from "../middlewares/checkId.js";
-import canAccess from "../utils/canAcces.js";
-
-const router= new Router();
+import canAccess from "../utils/canAccess.js";
 
 const recipeIncludes= [
     {model: User, as: "author", attributes: ["id", "email", "nom", "prenom"]},
@@ -13,7 +8,7 @@ const recipeIncludes= [
 ];
 
 //?search=crepes&visibility=public&onlyMine=true&sort=-createdAt&page=1&itemsPerPage=10
-router.get('', isAuth, async (req, res) => {
+export async function listRecipes(req, res) {
     const {page, itemsPerPage= 10, sort, search, visibility, onlyMine}= req.query;
     const filters= {};
     const otherParams= {};
@@ -58,11 +53,10 @@ router.get('', isAuth, async (req, res) => {
     });
 
     res.json(recipes);
-});
-
+}
 
 //body: {title, instructions, servings, visibility, ingredients: [{ingredient_id, quantity}]}
-router.post('', isAuth, async (req, res) => {
+export async function createRecipe(req, res) {
     const {title, instructions, servings, visibility, ingredients= []}= req.body;
 
     if (!Array.isArray(ingredients) || ingredients.some(item => !item.ingredient_id || !(Number(item.quantity) >= 0) || item.quantity === "")) {
@@ -106,10 +100,9 @@ router.post('', isAuth, async (req, res) => {
             res.sendStatus(500);
         }
     }
-});
+}
 
-
-router.get('/:id', isAuth, checkId, async (req, res) => {
+export async function getRecipe(req, res) {
     const id= req.params.id;
     const recipe= await Recipe.findByPk(id, {include: recipeIncludes});
 
@@ -117,11 +110,10 @@ router.get('/:id', isAuth, checkId, async (req, res) => {
     if (!(await canAccess(req.user, recipe, "read"))) return res.sendStatus(403);
 
     res.json(recipe);
-});
-
+}
 
 //seul le propriétaire ou l'admin peut modifié, si ingredients est envoyé, la liste est remplacé
-router.patch('/:id', isAuth, checkId, async (req, res) => {
+export async function updateRecipe(req, res) {
     const id= req.params.id;
     const {title, instructions, servings, visibility, ingredients}= req.body;
 
@@ -169,10 +161,9 @@ router.patch('/:id', isAuth, checkId, async (req, res) => {
             res.sendStatus(500);
         }
     }
-});
+}
 
-
-router.delete('/:id', isAuth, checkId, async (req, res) => {
+export async function deleteRecipe(req, res) {
     const id= req.params.id;
 
     try {
@@ -187,12 +178,10 @@ router.delete('/:id', isAuth, checkId, async (req, res) => {
         console.error(error);
         res.sendStatus(500);
     }
-});
-
-
+}
 
 //body: {user_id}
-router.post('/:id/share', isAuth, checkId, async (req, res) => {
+export async function shareRecipe(req, res) {
     const id= req.params.id;
     const {user_id}= req.body;
 
@@ -222,11 +211,9 @@ router.post('/:id/share', isAuth, checkId, async (req, res) => {
             res.sendStatus(500);
         }
     }
-});
+}
 
-
-
-router.delete('/:id/share/:userId', isAuth, checkId, async (req, res) => {
+export async function unshareRecipe(req, res) {
     const {id, userId}= req.params;
 
     if (Number.isNaN(Number(userId))) return res.sendStatus(404);
@@ -246,6 +233,4 @@ router.delete('/:id/share/:userId', isAuth, checkId, async (req, res) => {
         console.error(error);
         res.sendStatus(500);
     }
-});
-
-export default router;
+}

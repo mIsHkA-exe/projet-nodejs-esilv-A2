@@ -1,13 +1,7 @@
-import { Router } from "express";
 import { Op } from "sequelize";
 import { Ingredient } from "../models/associations.js";
-import isAdmin from "../middlewares/isAdmin.js";
-import checkId from "../middlewares/checkId.js";
 
-
-const router= new Router();
-
-router.get('', async (req, res) => {
+export async function listIngredients(req, res) {
     const { page, itemsPerPage= 10, sort, search, unit }= req.query;
     const filters= {};
     const otherParams= {};
@@ -36,10 +30,9 @@ router.get('', async (req, res) => {
     });
 
     res.json(ingredients);
-});
+}
 
-
-router.post('', async (req, res) => {
+export async function createIngredient(req, res) {
     try {
         const {name, unit}= req.body;
         const ingredient= await Ingredient.create({name, unit});
@@ -52,20 +45,18 @@ router.post('', async (req, res) => {
             res.sendStatus(500); //erreur serveur
         }
     }
-});
+}
 
-
-router.get('/:id', checkId, async (req, res) => {
+export async function getIngredient(req, res) {
     const id= req.params.id;
     const ingredient= await Ingredient.findByPk(id);
 
     if (!ingredient) return res.sendStatus(404);
     res.status(200).json(ingredient);
-});
-
+}
 
 //Seul l'admin peut modifier le contenu des champs
-router.patch('/:id', isAdmin, checkId, async (req, res) => {
+export async function updateIngredient(req, res) {
     const id= req.params.id;
     const {name, unit}= req.body;
 
@@ -88,10 +79,9 @@ router.patch('/:id', isAdmin, checkId, async (req, res) => {
             res.sendStatus(500);
         }
     }
-});
+}
 
-
-router.delete('/:id', isAdmin, checkId, async (req, res) => {
+export async function deleteIngredient(req, res) {
     const id= req.params.id;
 
     try {
@@ -106,6 +96,4 @@ router.delete('/:id', isAdmin, checkId, async (req, res) => {
         console.error(error);
         res.sendStatus(500);
     }
-});
-
-export default router;
+}
