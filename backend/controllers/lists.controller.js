@@ -1,23 +1,19 @@
-import {Router} from "express";
 import {Op} from "sequelize";
 import {connection, ShoppingList, ListItem, ListShare, Ingredient, Recipe, User} from "../models/associations.js";
-import isAuth from "../middlewares/isAuth.js";
-import checkParams from "../middlewares/checkParams.js";
-import loadList from "../middlewares/loadList.js";
-import canAccess from "../utils/canAcces.js";
+import canAccess from "../utils/canAccess.js";
 import sendError from "../utils/sendError.js";
 import {MAX_QUANTITY, isValidId, isValidQuantity} from "../utils/validators.js";
 import {addToList, ingredientsOfRecipes} from "../utils/shoppingList.js";
 
-const router= new Router();
-
 const ownerInclude= {model: User, as: "owner", attributes: ["id", "email", "nom", "prenom"]};
+
 const itemsInclude= {model: ListItem, as: "items", include: [{model: Ingredient, as: "ingredient"}]};
+
 const VISIBILITIES= ["private", "public", "shared"];
+
 const MAX_PER_PAGE= 50;
 
-
-router.get('', isAuth, async (req, res) => {
+export async function listLists(req, res) {
     const {page, itemsPerPage= 10, sort, search, onlyMine}= req.query;
     const filters= {};
     const otherParams= {};
@@ -63,10 +59,9 @@ router.get('', isAuth, async (req, res) => {
     });
 
     res.json(lists);
-});
+}
 
-
-router.post('', isAuth, async (req, res) => {
+export async function createList(req, res) {
     const {name, visibility}= req.body;
 
     if (visibility !== undefined && !VISIBILITIES.includes(visibility)) {
@@ -79,10 +74,9 @@ router.post('', isAuth, async (req, res) => {
     } catch (error) {
         sendError(error, res);
     }
-});
+}
 
-
-router.post('/generate', isAuth, async (req, res) => {
+export async function generateList(req, res) {
     const {name, visibility, recipes}= req.body;
 
     if (!Array.isArray(recipes) || recipes.length === 0 || recipes.some(id => !Number.isInteger(id) || !isValidId(id))) {
@@ -119,10 +113,9 @@ router.post('/generate', isAuth, async (req, res) => {
         if (!t.finished) await t.rollback();
         sendError(error, res);
     }
-});
+}
 
-
-router.get('/:id', isAuth, checkParams, loadList("read"), async (req, res) => {
+export async function getList(req, res) {
     const list= await ShoppingList.findByPk(req.list.id, {
         include: [ownerInclude, itemsInclude],
         order: [[{model: ListItem, as: "items"}, "id", "ASC"]]
@@ -136,10 +129,9 @@ router.get('/:id', isAuth, checkParams, loadList("read"), async (req, res) => {
         });
     }
     res.json(result);
-});
+}
 
-
-router.patch('/:id', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function updateList(req, res) {
     const {name, visibility}= req.body;
 
     if (visibility !== undefined && !VISIBILITIES.includes(visibility)) {
@@ -152,16 +144,14 @@ router.patch('/:id', isAuth, checkParams, loadList("write"), async (req, res) =>
     } catch (error) {
         sendError(error, res);
     }
-});
+}
 
-
-router.delete('/:id', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function deleteList(req, res) {
     await req.list.destroy();
     res.sendStatus(204);
-});
+}
 
-
-router.post('/:id/items', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function addItem(req, res) {
     const {ingredient_id, quantity}= req.body;
 
     if (!Number.isInteger(ingredient_id) || !isValidId(ingredient_id) || !isValidQuantity(quantity)) {
@@ -175,10 +165,9 @@ router.post('/:id/items', isAuth, checkParams, loadList("write"), async (req, re
     } catch (error) {
         sendError(error, res);
     }
-});
+}
 
-
-router.patch('/:id/items/:itemId', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function updateItem(req, res) {
     const {checked, quantity}= req.body;
 
     if (checked !== undefined && typeof checked !== "boolean") {
@@ -197,18 +186,16 @@ router.patch('/:id/items/:itemId', isAuth, checkParams, loadList("write"), async
     } catch (error) {
         sendError(error, res);
     }
-});
+}
 
-
-router.delete('/:id/items/:itemId', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function deleteItem(req, res) {
     const nbDeleted= await ListItem.destroy({where: {id: req.params.itemId, list_id: req.list.id}});
 
     if (!nbDeleted) return res.sendStatus(404);
     res.sendStatus(204);
-});
+}
 
-
-router.post('/:id/recipes', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function addRecipeToList(req, res) {
     const {recipe_id}= req.body;
 
     if (!Number.isInteger(recipe_id) || !isValidId(recipe_id)) {
@@ -232,10 +219,9 @@ router.post('/:id/recipes', isAuth, checkParams, loadList("write"), async (req, 
         if (!t.finished) await t.rollback();
         sendError(error, res);
     }
-});
+}
 
-
-router.post('/:id/share', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function shareList(req, res) {
     const {email}= req.body;
 
     if (typeof email !== "string" || !email.trim()) {
@@ -263,14 +249,11 @@ router.post('/:id/share', isAuth, checkParams, loadList("write"), async (req, re
             res.sendStatus(500);
         }
     }
-});
+}
 
-
-router.delete('/:id/share/:userId', isAuth, checkParams, loadList("write"), async (req, res) => {
+export async function unshareList(req, res) {
     const nbDeleted= await ListShare.destroy({where: {list_id: req.list.id, user_id: req.params.userId}});
 
     if (!nbDeleted) return res.sendStatus(404);
     res.sendStatus(204);
-});
-
-export default router;
+}

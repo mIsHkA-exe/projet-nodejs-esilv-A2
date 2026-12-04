@@ -1,5 +1,5 @@
 import {ShoppingList} from "../models/associations.js";
-import canAccess from "../utils/canAcces.js";
+import canAccess from "../utils/canAccess.js";
 
 export default function loadList(action) {
     return async (req, res, next) => {
