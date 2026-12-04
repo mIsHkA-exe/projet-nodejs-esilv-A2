@@ -42,7 +42,7 @@ export async function createIngredient(req, res) {
             res.status(422).json(error.errors.map(item => item.message));
         } else {
             console.error(error);
-            res.sendStatus(500); //erreur serveur
+            res.status(500).json({ message: "Erreur serveur" }); //erreur serveur
         }
     }
 }
@@ -51,7 +51,7 @@ export async function getIngredient(req, res) {
     const id= req.params.id;
     const ingredient= await Ingredient.findByPk(id);
 
-    if (!ingredient) return res.sendStatus(404);
+    if (!ingredient) return res.status(404).json({ message: "Ressource introuvable" });
     res.status(200).json(ingredient);
 }
 
@@ -68,7 +68,7 @@ export async function updateIngredient(req, res) {
             returning: true
         });
 
-        if (!ingredient) return res.sendStatus(404);
+        if (!ingredient) return res.status(404).json({ message: "Ressource introuvable" });
         res.json(ingredient);
     } catch (error) {
         if (error.name === "SequelizeValidationError" || error.name === "SequelizeUniqueConstraintError") {
@@ -76,7 +76,7 @@ export async function updateIngredient(req, res) {
             //.errors dans le cas où nous avons plusieurs erreurs, sequelize les range dans un tableau
         } else {
             console.error(error);
-            res.sendStatus(500);
+            res.status(500).json({ message: "Erreur serveur" });
         }
     }
 }
@@ -89,11 +89,11 @@ export async function deleteIngredient(req, res) {
             where: {id}
         });
 
-        if (!nbDeleted) return res.sendStatus(404);
+        if (!nbDeleted) return res.status(404).json({ message: "Ressource introuvable" });
         res.sendStatus(204);
     } catch (error) {
-        if (error.name === "SequelizeForeignKeyConstraintError") return res.sendStatus(409);
+        if (error.name === "SequelizeForeignKeyConstraintError") return res.status(409).json({ message: "Conflit" });
         console.error(error);
-        res.sendStatus(500);
+        res.status(500).json({ message: "Erreur serveur" });
     }
 }

@@ -4,16 +4,16 @@ import { User } from "../models/associations.js";
 
 export async function login(req, res) {
   const { email, password } = req.body;
-  if (!email || !password) return res.sendStatus(400);
+  if (!email || !password) return res.status(400).json({ message: "Email et mot de passe requis" });
   if (typeof email !== "string" || typeof password !== "string")
-    return res.sendStatus(400);
+    return res.status(400).json({ message: "Format de l'email ou du mot de passe invalide" });
   const cleanEmail = email?.toLowerCase().trim();
   const user = await User.scope("withPasswd").findOne({
     where: { email: cleanEmail },
   });
-  if (!user) return res.sendStatus(401);
+  if (!user) return res.status(401).json({ message: "Email ou mot de passe incorrect" });
   if (!(await bcryptjs.compare(password, user.passwd)))
-    return res.sendStatus(401);
+    return res.status(401).json({ message: "Email ou mot de passe incorrect" });
   const token = jwt.sign(
     { sub: user.id, role: user.role },
     process.env.JWT_SECRET,
@@ -33,14 +33,14 @@ export async function login(req, res) {
 
 export async function register(req, res) {
   const { email, password, nom, prenom } = req.body;
-  if (!email || !password || !nom) return res.sendStatus(400);
+  if (!email || !password || !nom) return res.status(400).json({ message: "Email, mot de passe et nom requis" });
   if (
     typeof email !== "string" ||
     (typeof password !== "string" || password.length < 8) ||
     typeof nom !== "string" ||
     (prenom && typeof prenom !== "string")
   )
-    return res.sendStatus(400);
+    return res.status(400).json({ message: "Données invalides (mot de passe : 8 caractères minimum)" });
   const cleanEmail = email.toLowerCase().trim();
   try {
     const user = await User.create({
@@ -61,13 +61,13 @@ export async function register(req, res) {
       e.name === "SequelizeUniqueConstraintError" ||
       e.name === "SequelizeValidationError"
     )
-      return res.sendStatus(400);
+      return res.status(400).json({ message: "Email déjà utilisé ou invalide" });
   }
-  res.sendStatus(500);
+  res.status(500).json({ message: "Erreur serveur" });
 }
 
 export async function me(req , res) {
   const user  = req.user ;
-  if (user) res.status(200).json({user : user});
-  res.sendStatus(401)
+  if (user) return res.status(200).json({user : user});
+  res.status(401).json({ message: "Non authentifié" })
 }

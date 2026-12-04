@@ -11,6 +11,6 @@ export default function sendError(error, res) {
         res.status(422).json({quantity: ["Quantité trop grande"]});
     } else {
         console.error(error);
-        res.sendStatus(500);
+        res.status(500).json({ message: "Erreur serveur" });
     }
 }
