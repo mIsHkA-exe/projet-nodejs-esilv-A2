@@ -97,7 +97,7 @@ export async function createRecipe(req, res) {
             res.status(422).json({ingredients: ["Ingrédient inconnu"]});
         } else {
             console.error(error);
-            res.sendStatus(500);
+            res.status(500).json({ message: "Erreur serveur" });
         }
     }
 }
@@ -106,8 +106,8 @@ export async function getRecipe(req, res) {
     const id= req.params.id;
     const recipe= await Recipe.findByPk(id, {include: recipeIncludes});
 
-    if (!recipe) return res.sendStatus(404);
-    if (!(await canAccess(req.user, recipe, "read"))) return res.sendStatus(403);
+    if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+    if (!(await canAccess(req.user, recipe, "read"))) return res.status(403).json({ message: "Accès refusé" });
 
     res.json(recipe);
 }
@@ -122,8 +122,8 @@ export async function updateRecipe(req, res) {
     }
 
     const recipe= await Recipe.findByPk(id);
-    if (!recipe) return res.sendStatus(404);
-    if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+    if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+    if (!(await canAccess(req.user, recipe, "write"))) return res.status(403).json({ message: "Accès refusé" });
 
     const t= await connection.transaction();
 
@@ -158,7 +158,7 @@ export async function updateRecipe(req, res) {
             res.status(422).json({ingredients: ["Ingrédient inconnu"]});
         } else {
             console.error(error);
-            res.sendStatus(500);
+            res.status(500).json({ message: "Erreur serveur" });
         }
     }
 }
@@ -168,15 +168,15 @@ export async function deleteRecipe(req, res) {
 
     try {
         const recipe= await Recipe.findByPk(id);
-        if (!recipe) return res.sendStatus(404);
-        if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+        if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+        if (!(await canAccess(req.user, recipe, "write"))) return res.status(403).json({ message: "Accès refusé" });
 
         //les lignes d'ingrédients et de partage partent avec elle (ON DELETE CASCADE)
         await recipe.destroy();
         res.sendStatus(204);
     } catch (error) {
         console.error(error);
-        res.sendStatus(500);
+        res.status(500).json({ message: "Erreur serveur" });
     }
 }
 
@@ -186,8 +186,8 @@ export async function shareRecipe(req, res) {
     const {user_id}= req.body;
 
     const recipe= await Recipe.findByPk(id);
-    if (!recipe) return res.sendStatus(404);
-    if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+    if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+    if (!(await canAccess(req.user, recipe, "write"))) return res.status(403).json({ message: "Accès refusé" });
 
     if (!Number.isInteger(user_id)) return res.status(422).json({user_id: ["user_id est obligatoire"]});
     if (user_id === recipe.user_id) return res.status(422).json({user_id: ["La recette appartient déjà à cet utilisateur"]});
@@ -208,7 +208,7 @@ export async function shareRecipe(req, res) {
             res.status(404).json({user_id: ["Utilisateur introuvable"]});
         } else {
             console.error(error);
-            res.sendStatus(500);
+            res.status(500).json({ message: "Erreur serveur" });
         }
     }
 }
@@ -216,21 +216,21 @@ export async function shareRecipe(req, res) {
 export async function unshareRecipe(req, res) {
     const {id, userId}= req.params;
 
-    if (Number.isNaN(Number(userId))) return res.sendStatus(404);
+    if (Number.isNaN(Number(userId))) return res.status(404).json({ message: "Ressource introuvable" });
 
     try {
         const recipe= await Recipe.findByPk(id);
-        if (!recipe) return res.sendStatus(404);
-        if (!(await canAccess(req.user, recipe, "write"))) return res.sendStatus(403);
+        if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+        if (!(await canAccess(req.user, recipe, "write"))) return res.status(403).json({ message: "Accès refusé" });
 
         const nbDeleted= await RecipeShare.destroy({
             where: {recipe_id: id, user_id: userId}
         });
 
-        if (!nbDeleted) return res.sendStatus(404);
+        if (!nbDeleted) return res.status(404).json({ message: "Ressource introuvable" });
         res.sendStatus(204);
     } catch (error) {
         console.error(error);
-        res.sendStatus(500);
+        res.status(500).json({ message: "Erreur serveur" });
     }
 }

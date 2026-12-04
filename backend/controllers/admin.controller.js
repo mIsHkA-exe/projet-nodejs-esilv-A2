@@ -22,7 +22,7 @@ export async function listUser(req, res) {
     }
   }
   if (page <= 0) {
-    return res.sendStatus(400);
+    return res.status(400).json({ message: "Requête invalide" });
   }
   otherParams.offset = (page - 1) * limit;
   otherParams.limit = limit;
@@ -39,7 +39,7 @@ export async function listUser(req, res) {
 export async function getUser(req, res) {
   const { id } = req.params;
   const user = await User.findByPk(id);
-  if (!user) return res.sendStatus(404);
+  if (!user) return res.status(404).json({ message: "Ressource introuvable" });
   return res.status(200).json(user);
 }
 
@@ -47,13 +47,13 @@ export async function updateRole(req, res) {
   const { role } = req.body;
   const { id } = req.params;
   if (typeof role !== "string" || (role !== "user" && role !== "admin"))
-    return res.sendStatus(400);
+    return res.status(400).json({ message: "Requête invalide" });
   const user = await User.findByPk(id);
-  if (!user) return res.sendStatus(404);
-  if (req.user.id === user.id) return res.sendStatus(409); // On a une erreur conflit car un admin essaye de se modifier lui même
+  if (!user) return res.status(404).json({ message: "Ressource introuvable" });
+  if (req.user.id === user.id) return res.status(409).json({ message: "Conflit" }); // On a une erreur conflit car un admin essaye de se modifier lui même
   const leftAdmins = await User.count({ where: { role: "admin" } });
   if (user.role === "admin" && role === "user" && leftAdmins === 1)
-    return res.sendStatus(409);
+    return res.status(409).json({ message: "Conflit" });
   user.update({ role: role });
   res.status(204).json(user);
 }
@@ -61,10 +61,10 @@ export async function updateRole(req, res) {
 export async function deleteUser(req, res) {
   const { id } = req.params;
   const user = await User.findByPk(id);
-  if (!user) return res.sendStatus(404);
-  if (user.id === req.user.id) return res.sendStatus(409);
+  if (!user) return res.status(404).json({ message: "Ressource introuvable" });
+  if (user.id === req.user.id) return res.status(409).json({ message: "Conflit" });
   const leftAdmins = await User.count({ where: { role: "admin" } });
-  if (user.role === "admin" && leftAdmins === 1) return res.sendStatus(409);
+  if (user.role === "admin" && leftAdmins === 1) return res.status(409).json({ message: "Conflit" });
   user.destroy();
   res.sendStatus(204);
 }
