@@ -188,3 +188,187 @@ Authorization: {{admin}}
 ### Zoé n'existe plus → 404
 GET {{baseUrl}}/admin/users/{{zoeId}}
 Authorization: {{admin}}
+
+############################################################
+# 7. LISTES DE COURSES
+############################################################
+
+### Connexion Bob (la liste 1 d'Alice est partagée avec lui)
+# @name bobLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "bob@recettes.test", "password": "Password123!" }
+
+### Création de Carole, aucun accès à la liste 1 → 201 (400 si elle existe déjà)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "carole@recettes.test", "password": "Password123!", "nom": "Petit", "prenom": "Carole" }
+
+### Connexion Carole
+# @name caroleLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "carole@recettes.test", "password": "Password123!" }
+
+### local var
+@bob = Bearer {{bobLogin.response.body.token}}
+@carole = Bearer {{caroleLogin.response.body.token}}
+
+### Listes d'Alice + partagées + publiques → 200
+GET {{baseUrl}}/lists
+Authorization: {{alice}}
+
+### Recherche + tri + pagination → 200
+GET {{baseUrl}}/lists?search=courses&sort=-createdAt&page=1&itemsPerPage=5
+Authorization: {{alice}}
+
+### Seulement les miennes → 200
+GET {{baseUrl}}/lists?onlyMine=true
+Authorization: {{alice}}
+
+### Créer une liste → 201
+POST {{baseUrl}}/lists
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "name": "Apéro samedi", "visibility": "private" }
+
+### Détail avec les articles → 200
+GET {{baseUrl}}/lists/1
+Authorization: {{alice}}
+
+### Renommer → 200
+PATCH {{baseUrl}}/lists/1
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "name": "Courses du samedi" }
+
+### Ajouter un article, quantité cumulée si déjà présent → 201
+POST {{baseUrl}}/lists/1/items
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "ingredient_id": 1, "quantity": 250 }
+
+### Cocher un article → 200
+PATCH {{baseUrl}}/lists/1/items/1
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "checked": true }
+
+### Générer une liste depuis des recettes → 201
+POST {{baseUrl}}/lists/generate
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "name": "Crêpes + gâteau", "recipes": [1, 3] }
+
+### Ajouter une recette à une liste existante → 200
+POST {{baseUrl}}/lists/1/recipes
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "recipe_id": 1 }
+
+### Partager la liste 2 avec Bob → 201
+POST {{baseUrl}}/lists/2/share
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "email": "bob@recettes.test" }
+
+### Retirer le partage → 204
+DELETE {{baseUrl}}/lists/2/share/3
+Authorization: {{alice}}
+
+### Quantité négative → 422
+POST {{baseUrl}}/lists/1/items
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "ingredient_id": 1, "quantity": -5 }
+
+### Quantité trop grande → 422
+POST {{baseUrl}}/lists/1/items
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "ingredient_id": 1, "quantity": 1e20 }
+
+### Quantité non numérique sur un article → 422
+PATCH {{baseUrl}}/lists/1/items/1
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "quantity": "abc" }
+
+### checked en texte → 422
+PATCH {{baseUrl}}/lists/1/items/1
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "checked": "true" }
+
+### Id non entier → 400
+GET {{baseUrl}}/lists/1.5
+Authorization: {{alice}}
+
+### itemId non numérique → 400
+PATCH {{baseUrl}}/lists/1/items/abc
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "checked": true }
+
+### Pagination invalide → 422
+GET {{baseUrl}}/lists?page=-1
+Authorization: {{alice}}
+
+### Sans token → 401
+GET {{baseUrl}}/lists/1
+
+### Carole lit la liste d'Alice → 403
+GET {{baseUrl}}/lists/1
+Authorization: {{carole}}
+
+### Carole supprime la liste d'Alice → 403
+DELETE {{baseUrl}}/lists/1
+Authorization: {{carole}}
+
+### Bob lit la liste partagée → 200
+GET {{baseUrl}}/lists/1
+Authorization: {{bob}}
+
+### Bob coche un article de la liste partagée → 403
+PATCH {{baseUrl}}/lists/1/items/1
+Authorization: {{bob}}
+Content-Type: application/json
+
+{ "checked": true }
+
+### Partage avec soi-même → 422
+POST {{baseUrl}}/lists/1/share
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "email": "alice@recettes.test" }
+
+### Partage avec un email inconnu → 404
+POST {{baseUrl}}/lists/1/share
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "email": "personne@recettes.test" }
+
+### Supprimer un article → 204
+DELETE {{baseUrl}}/lists/1/items/2
+Authorization: {{alice}}
+
+### Supprimer la liste 2 → 204
+DELETE {{baseUrl}}/lists/2
+Authorization: {{alice}}
