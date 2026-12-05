@@ -178,3 +178,29 @@ td {
 th {
   background: var(--vert-clair);
 }
+
+section {
+  margin-bottom: 2.5rem;
+}
+
+form.ligne {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  max-width: none;
+  margin-bottom: 1rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.chiffre {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--vert);
+}
