@@ -4,7 +4,7 @@ import ActionButton from "./ActionButton";
 
 export default function RecipeCard({ recipe }) {
     const auteur= recipe.author
-        ? `${recipe.author.prenom || ""} ${recipe.author.nom || ""}`.trim() || recipe.author.email
+        ? `${recipe.author.prenom || ""} ${recipe.author.nom || ""}`.trim()
         : "Inconnu";
 
     return <article className="carte">

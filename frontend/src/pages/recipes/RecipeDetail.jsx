@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteRecipe, getRecipe, shareRecipe, unshareRecipe } from "../../api/recipes";
+import { deleteRecipe, getRecipe, searchUsers, shareRecipe, unshareRecipe } from "../../api/recipes";
 import { useAuth } from "../../context/useAuth";
 import { LABELS_VISIBILITY } from "../../utils/labels";
 import ActionButton from "../../components/ActionButton";
@@ -11,7 +11,8 @@ export default function RecipeDetail() {
     const { user, isAdmin }= useAuth();
 
     const [recipe, setRecipe]= useState();
-    const [shareUserId, setShareUserId]= useState("");
+    const [shareSearch, setShareSearch]= useState("");
+    const [shareResults, setShareResults]= useState([]);
     const [error, setError]= useState("");
     const [success, setSuccess]= useState("");
 
@@ -42,7 +43,7 @@ export default function RecipeDetail() {
 
     const canEdit= isAdmin || user?.id === recipe.user_id;
     const auteur= recipe.author
-        ? `${recipe.author.prenom || ""} ${recipe.author.nom || ""}`.trim() || recipe.author.email
+        ? `${recipe.author.prenom || ""} ${recipe.author.nom || ""}`.trim()
         : "Inconnu";
 
     function handleDelete() {
@@ -52,15 +53,29 @@ export default function RecipeDetail() {
             .catch((err) => setError(err.message));
     }
 
-    function handleShare(event) {
+    function handleSearch(event) {
         event.preventDefault();
         setError("");
         setSuccess("");
-        shareRecipe(id, Number(shareUserId))
+        if (shareSearch.trim().length < 2) return setError("Tape au moins 2 caractères");
+
+        searchUsers(shareSearch.trim())
+            .then((users) => {
+                setShareResults(users);
+                if (users.length === 0) setError("Aucun utilisateur trouvé.");
+            })
+            .catch((err) => setError(err.message));
+    }
+
+    function handleShare(targetUserId) {
+        setError("");
+        setSuccess("");
+        shareRecipe(id, targetUserId)
             .then(() => getRecipe(id))
             .then((updated) => {
                 setRecipe(updated);
-                setShareUserId("");
+                setShareResults([]);
+                setShareSearch("");
                 setSuccess("Recette partagée.");
             })
             .catch((err) => setError(err.message));
@@ -137,20 +152,33 @@ export default function RecipeDetail() {
         {canEdit && (
             <section className="carte">
                 <h3>Partager la recette</h3>
-                <form onSubmit={handleShare}>
+                <form onSubmit={handleSearch}>
                     <label>
-                        ID utilisateur
+                        Rechercher un utilisateur
                         <input
-                            type="number"
-                            min="1"
-                            placeholder="ID utilisateur"
-                            value={shareUserId}
-                            onChange={(e) => setShareUserId(e.currentTarget.value)}
+                            type="text"
+                            placeholder="Nom ou prénom"
+                            value={shareSearch}
+                            onChange={(e) => setShareSearch(e.currentTarget.value)}
                             required
                         />
                     </label>
-                    <ActionButton type="submit" content="Partager" />
+                    <ActionButton type="submit" content="Rechercher" />
                 </form>
+
+                {shareResults.length > 0 && (
+                    <ul>
+                        {shareResults.map((u) => (
+                            <li key={u.id}>
+                                {u.prenom} {u.nom}{" "}
+                                <ActionButton
+                                    content="Partager"
+                                    handleClick={() => handleShare(u.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 {recipe.sharedWith && recipe.sharedWith.length > 0 && (
                     <>
@@ -158,7 +186,7 @@ export default function RecipeDetail() {
                         <ul>
                             {recipe.sharedWith.map((u) => (
                                 <li key={u.id}>
-                                    {u.prenom} {u.nom} ({u.email}){" "}
+                                    {u.prenom} {u.nom}{" "}
                                     <ActionButton
                                         variant="danger"
                                         content="Retirer"

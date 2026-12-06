@@ -34,3 +34,7 @@ export function shareRecipe(id, user_id) {
 export function unshareRecipe(id, userId) {
   return api.delete(`/recipes/${id}/share/${userId}`);
 }
+
+export function searchUsers(q) {
+  return api.get(`/recipes/shareable-users?q=${encodeURIComponent(q)}`);
+}
