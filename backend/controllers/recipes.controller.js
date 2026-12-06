@@ -3,13 +3,13 @@ import {connection, Recipe, Ingredient, RecipeIngredient, RecipeShare, User} fro
 import canAccess from "../utils/canAccess.js";
 
 const recipeIncludes= [
-    {model: User, as: "author", attributes: ["id", "email", "nom", "prenom"]},
+    {model: User, as: "author", attributes: ["id", "nom", "prenom"]},
     {model: Ingredient, as: "ingredients", through: {attributes: ["quantity"]}}
 ];
 
 //?search=crepes&visibility=public&onlyMine=true&sort=-createdAt&page=1&itemsPerPage=10
 export async function listRecipes(req, res) {
-    const {page, itemsPerPage= 10, sort, search, visibility, onlyMine}= req.query;
+    const {page, itemsPerPage= 10, sort, search, visibility, onlyMine, onlyShared}= req.query;
     const filters= {};
     const otherParams= {};
 
@@ -24,7 +24,11 @@ export async function listRecipes(req, res) {
     }
 
     //un utilisateur voit ses recettes, les publiques et celles partagées avec lui (l'admin voit tout)
-    if (req.user.role !== "admin") {
+    if (onlyShared === "true") {
+        const shares= await RecipeShare.findAll({where: {user_id: req.user.id}});
+        filters.id= shares.map(share => share.recipe_id);
+        filters.user_id= {[Op.ne]: req.user.id};
+    } else if (req.user.role !== "admin") {
         const shares= await RecipeShare.findAll({where: {user_id: req.user.id}});
         filters[Op.or]= [
             {user_id: req.user.id},
@@ -109,7 +113,15 @@ export async function getRecipe(req, res) {
     if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
     if (!(await canAccess(req.user, recipe, "read"))) return res.status(403).json({ message: "Accès refusé" });
 
-    res.json(recipe);
+    const result= recipe.toJSON();
+    if (await canAccess(req.user, recipe, "write")) {
+        result.sharedWith= await recipe.getSharedWith({
+            attributes: ["id", "nom", "prenom"],
+            joinTableAttributes: []
+        });
+    }
+
+    res.json(result);
 }
 
 //seul le propriétaire ou l'admin peut modifié, si ingredients est envoyé, la liste est remplacé
@@ -181,6 +193,37 @@ export async function deleteRecipe(req, res) {
 }
 
 //body: {user_id}
+//?q=alice martin  => 5 résultats maximum, id + nom + prénom seulement (jamais l'email)
+export async function searchUsers(req, res) {
+    const q= String(req.query.q ?? "").trim();
+
+    if (q.length < 2) return res.status(422).json({q: ["Tape au moins 2 caractères"]});
+
+    //chaque mot doit se retrouver dans le nom ou le prénom ; on protège les caractères % et _
+    const conditions= q.split(/\s+/).map((word) => {
+        const pattern= `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+        return {[Op.or]: [{nom: {[Op.iLike]: pattern}}, {prenom: {[Op.iLike]: pattern}}]};
+    });
+
+    try {
+        const users= await User.findAll({
+            where: {
+                id: {[Op.ne]: req.user.id},
+                role: {[Op.ne]: "admin"},
+                [Op.and]: conditions
+            },
+            attributes: ["id", "nom", "prenom"],
+            order: [["nom", "ASC"], ["prenom", "ASC"]],
+            limit: 5
+        });
+
+        res.json(users);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erreur serveur" });
+    }
+}
+
 export async function shareRecipe(req, res) {
     const id= req.params.id;
     const {user_id}= req.body;
@@ -193,6 +236,9 @@ export async function shareRecipe(req, res) {
     if (user_id === recipe.user_id) return res.status(422).json({user_id: ["La recette appartient déjà à cet utilisateur"]});
 
     try {
+        const target= await User.findByPk(user_id);
+        if (target?.role === "admin") return res.status(422).json({user_id: ["Inutile de partager avec un admin"]});
+
         const share= await RecipeShare.create({recipe_id: id, user_id});
 
         //une recette privée devient "shared", sinon le partage ne servirait à rien
