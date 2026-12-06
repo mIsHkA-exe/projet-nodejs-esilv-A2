@@ -24,7 +24,11 @@ export async function listRecipes(req, res) {
     }
 
     //un utilisateur voit ses recettes, les publiques et celles partagées avec lui (l'admin voit tout)
-    if (req.user.role !== "admin") {
+    if (onlyShared === "true") {
+        const shares= await RecipeShare.findAll({where: {user_id: req.user.id}});
+        filters.id= shares.map(share => share.recipe_id);
+        filters.user_id= {[Op.ne]: req.user.id};
+    } else if (req.user.role !== "admin") {
         const shares= await RecipeShare.findAll({where: {user_id: req.user.id}});
         filters[Op.or]= [
             {user_id: req.user.id},
@@ -109,7 +113,15 @@ export async function getRecipe(req, res) {
     if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
     if (!(await canAccess(req.user, recipe, "read"))) return res.status(403).json({ message: "Accès refusé" });
 
-    res.json(recipe);
+    const result= recipe.toJSON();
+    if (await canAccess(req.user, recipe, "write")) {
+        result.sharedWith= await recipe.getSharedWith({
+            attributes: ["id", "email", "nom", "prenom"],
+            joinTableAttributes: []
+        });
+    }
+
+    res.json(result);
 }
 
 //seul le propriétaire ou l'admin peut modifié, si ingredients est envoyé, la liste est remplacé
