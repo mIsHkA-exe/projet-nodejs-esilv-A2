@@ -2,7 +2,6 @@
 
 .app {
   text-align: left;
-  padding: 0 24px 48px;
 }
 
 .app-header {
@@ -12,7 +11,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--bordure);
   margin-bottom: 24px;
 }
 
@@ -25,12 +24,12 @@
 
 .brand {
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--texte);
   text-decoration: none;
 }
 
 .app a {
-  color: var(--accent);
+  color: var(--vert);
 }
 
 .app-header nav a {
@@ -73,15 +72,15 @@
 }
 
 .card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--bordure);
   border-radius: 8px;
   padding: 16px;
   margin: 16px 0;
-  background: var(--bg);
+  background: var(--blanc);
 }
 
 .muted {
-  color: var(--text);
+  color: var(--texte-gris);
   font-size: 15px;
 }
 
@@ -90,11 +89,11 @@
 }
 
 .error {
-  color: #d32f2f;
+  color: var(--rouge);
 }
 
 .success {
-  color: #2e7d32;
+  color: var(--vert-fonce);
 }
 
 .small {
@@ -102,8 +101,8 @@
 }
 
 .notice {
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
+  background: var(--vert-clair);
+  border: 1px solid var(--vert);
   border-radius: 6px;
   padding: 8px 12px;
   margin: 12px 0;
@@ -122,7 +121,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 15px;
-  color: var(--text-h);
+  color: var(--texte);
 }
 
 .app label.inline {
@@ -141,10 +140,10 @@
 .app input:not([type='checkbox']),
 .app select {
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--bordure);
   border-radius: 6px;
-  background: var(--bg);
-  color: var(--text-h);
+  background: var(--blanc);
+  color: var(--texte);
 }
 
 .form-row {
@@ -166,9 +165,9 @@
 .app button {
   padding: 7px 14px;
   border-radius: 6px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #fff;
+  border: 1px solid var(--vert);
+  background: var(--vert);
+  color: var(--blanc);
   cursor: pointer;
 }
 
@@ -179,24 +178,24 @@
 
 .app button.secondary {
   background: transparent;
-  color: var(--accent);
+  color: var(--vert);
 }
 
 .app button.danger {
-  background: #d32f2f;
-  border-color: #d32f2f;
+  background: var(--rouge);
+  border-color: var(--rouge);
 }
 
 .app button.link {
   background: none;
   border: none;
   padding: 0 4px;
-  color: var(--accent);
+  color: var(--vert);
   text-decoration: underline;
 }
 
 .app button.link.danger {
-  color: #d32f2f;
+  color: var(--rouge);
 }
 
 .app button.small {
@@ -244,7 +243,7 @@
   flex-direction: column;
   gap: 6px;
   text-decoration: none;
-  color: var(--text-h);
+  color: var(--texte);
 }
 
 .badge {
@@ -252,31 +251,31 @@
   font-size: 13px;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--bordure);
 }
 
 .badge-public {
-  border-color: #2e7d32;
-  color: #2e7d32;
+  border-color: var(--vert-fonce);
+  color: var(--vert-fonce);
 }
 
 .badge-shared {
-  border-color: var(--accent-border);
-  color: var(--accent);
+  border-color: var(--vert);
+  color: var(--vert);
 }
 
 .progress {
   display: block;
   height: 6px;
   border-radius: 3px;
-  background: var(--border);
+  background: var(--bordure);
   overflow: hidden;
 }
 
 .progress span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--vert);
 }
 
 /* Articles d'une liste */
@@ -294,7 +293,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--bordure);
 }
 
 .item:last-child,
@@ -316,7 +315,7 @@
 
 .item.checked .item-name {
   text-decoration: line-through;
-  color: var(--text);
+  color: var(--texte-gris);
 }
 
 .item-qty {
@@ -345,7 +344,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--bordure);
 }
 
 .add-to-list,

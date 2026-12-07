@@ -1,6 +1,7 @@
 // Générer une liste à partir de plusieurs recettes : le back additionne les
 // quantités des ingrédients communs.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { fetchRecipes, generateList } from '../../api/lists.js'
 import AddToListButton from '../../components/lists/AddToListButton.jsx'
 
@@ -42,9 +43,9 @@ export default function GenerateListPage({ navigate }) {
 
   return (
     <section>
-      <a href="#/lists" className="back">
+      <Link to="/lists" className="back">
         ← Mes listes
-      </a>
+      </Link>
       <h1>Générer une liste depuis des recettes</h1>
       <p className="muted">
         Coche les recettes : les ingrédients communs sont regroupés et leurs quantités additionnées.

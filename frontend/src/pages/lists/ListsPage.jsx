@@ -1,5 +1,6 @@
 // Page « Mes listes » : listes visibles par l'utilisateur, création, suppression.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { createList, deleteList, fetchLists, VISIBILITY_LABELS } from '../../api/lists.js'
 
 function ownerName(owner) {
@@ -86,7 +87,7 @@ export default function ListsPage({ user, navigate }) {
           const mine = list.user_id === user.id
           return (
             <li key={list.id} className="card list-card">
-              <a href={`#/lists/${list.id}`} className="list-card-main">
+              <Link to={`/lists/${list.id}`} className="list-card-main">
                 <strong>{list.name}</strong>
                 <span className={`badge badge-${list.visibility}`}>
                   {VISIBILITY_LABELS[list.visibility]}
@@ -96,7 +97,7 @@ export default function ListsPage({ user, navigate }) {
                   {list.items.length > 1 ? 'articles cochés' : 'article coché'}
                 </span>
                 <Progress done={done} total={list.items.length} />
-              </a>
+              </Link>
               {canWrite(list) && (
                 <button type="button" className="danger small" onClick={() => handleDelete(list)}>
                   Supprimer

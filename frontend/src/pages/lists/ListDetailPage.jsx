@@ -2,6 +2,7 @@
 // renommage, visibilité, partage. Lecture seule si l'utilisateur n'a pas le
 // droit d'écrire (le back ne renvoie `sharedWith` qu'à ceux qui peuvent écrire).
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   addItem,
   addRecipeToList,
@@ -65,7 +66,7 @@ export default function ListDetailPage({ id, navigate }) {
     return (
       <div className="card">
         <p className="error">{message}</p>
-        <a href="#/lists">Retour à mes listes</a>
+        <Link to="/lists">Retour à mes listes</Link>
       </div>
     )
   }
@@ -100,9 +101,9 @@ export default function ListDetailPage({ id, navigate }) {
 
   return (
     <section>
-      <a href="#/lists" className="back">
+      <Link to="/lists" className="back">
         ← Mes listes
-      </a>
+      </Link>
 
       <ListHeader list={list} canEdit={canEdit} onSave={(changes) => run(() => updateList(list.id, changes))} />
 

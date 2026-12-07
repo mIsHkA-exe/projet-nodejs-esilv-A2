@@ -3,6 +3,7 @@
 // Ajoute tous les ingrédients de la recette à une de mes listes, ou crée une
 // nouvelle liste à partir de la recette.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { addRecipeToList, fetchLists, generateList } from '../../api/lists.js'
 
 const NEW_LIST = 'new'
@@ -81,7 +82,7 @@ export default function AddToListButton({ recipeId, recipeTitle }) {
       {message && (
         <span className={message.error ? 'error small' : 'success small'}>
           {message.text}{' '}
-          {message.listId && <a href={`#/lists/${message.listId}`}>Voir la liste</a>}
+          {message.listId && <Link to={`/lists/${message.listId}`}>Voir la liste</Link>}
         </span>
       )}
     </span>

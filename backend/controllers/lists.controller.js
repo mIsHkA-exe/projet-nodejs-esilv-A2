@@ -88,10 +88,10 @@ export async function generateList(req, res) {
 
     const ids= [...new Set(recipes)];
     const found= await Recipe.findAll({where: {id: ids}});
-    if (found.length !== ids.length) return res.sendStatus(404);
+    if (found.length !== ids.length) return res.status(404).json({ message: "Ressource introuvable" });
 
     for (const recipe of found) {
-        if (!(await canAccess(req.user, recipe, "read"))) return res.sendStatus(403);
+        if (!(await canAccess(req.user, recipe, "read"))) return res.status(403).json({ message: "Accès refusé" });
     }
 
     const lignes= await ingredientsOfRecipes(ids);
@@ -178,7 +178,7 @@ export async function updateItem(req, res) {
     }
 
     const item= await ListItem.findOne({where: {id: req.params.itemId, list_id: req.list.id}});
-    if (!item) return res.sendStatus(404);
+    if (!item) return res.status(404).json({ message: "Ressource introuvable" });
 
     try {
         await item.update({checked, quantity: quantity === undefined ? undefined:Number(quantity)});
@@ -191,7 +191,7 @@ export async function updateItem(req, res) {
 export async function deleteItem(req, res) {
     const nbDeleted= await ListItem.destroy({where: {id: req.params.itemId, list_id: req.list.id}});
 
-    if (!nbDeleted) return res.sendStatus(404);
+    if (!nbDeleted) return res.status(404).json({ message: "Ressource introuvable" });
     res.sendStatus(204);
 }
 
@@ -203,8 +203,8 @@ export async function addRecipeToList(req, res) {
     }
 
     const recipe= await Recipe.findByPk(recipe_id);
-    if (!recipe) return res.sendStatus(404);
-    if (!(await canAccess(req.user, recipe, "read"))) return res.sendStatus(403);
+    if (!recipe) return res.status(404).json({ message: "Ressource introuvable" });
+    if (!(await canAccess(req.user, recipe, "read"))) return res.status(403).json({ message: "Accès refusé" });
 
     const lignes= await ingredientsOfRecipes([recipe_id]);
     const t= await connection.transaction();
@@ -246,7 +246,7 @@ export async function shareList(req, res) {
             res.status(422).json({email: ["Liste déjà partagée avec cet utilisateur"]});
         } else {
             console.error(error);
-            res.sendStatus(500);
+            res.status(500).json({ message: "Erreur serveur" });
         }
     }
 }
@@ -254,6 +254,6 @@ export async function shareList(req, res) {
 export async function unshareList(req, res) {
     const nbDeleted= await ListShare.destroy({where: {list_id: req.list.id, user_id: req.params.userId}});
 
-    if (!nbDeleted) return res.sendStatus(404);
+    if (!nbDeleted) return res.status(404).json({ message: "Ressource introuvable" });
     res.sendStatus(204);
 }
