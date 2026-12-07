@@ -1,0 +1,35 @@
+services:
+  backend:
+    image: node:alpine
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+    ports:
+      - 3000:3000
+    environment:
+      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWD}@database:5432/${DB_NAME}"
+    env_file:
+      - .env
+    command: sh -c "npm ci && npm run dev"
+    depends_on:
+      - database
+  frontend:
+    image: node:alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - 5173:5173
+    depends_on:
+      - backend
+    command: sh -c "npm ci && npm run dev --  --host"
+  database:
+    image: postgres:17-alpine
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_PASSWORD=${DB_PASSWD}
+volumes:
+  db-data:
