@@ -1,3 +1,12 @@
+function errorMessage(status, data) {
+  if (data?.message) return data.message;
+  if (data && typeof data === "object") {
+    const messages = Object.values(data).flat().filter((m) => typeof m === "string");
+    if (messages.length > 0) return messages.join(" ");
+  }
+  return `Erreur ${status}`;
+}
+
 async function request(path, { method = "GET", body } = {}) {
   const token = localStorage.getItem("token");
   const payload = JSON.stringify(body);
@@ -10,12 +19,13 @@ async function request(path, { method = "GET", body } = {}) {
     headers,
     body: payload,
   });
+  const isJson = res.headers.get("Content-Type")?.includes("application/json");
   let data = null;
-  if (res.status !== 204) {
+  if (isJson) {
     data = await res.json();
   }
   if (!res.ok) {
-    const err = new Error(data?.message || `Erreur ${res.status}`);
+    const err = new Error(errorMessage(res.status, data));
     err.status = res.status;
     err.data = data;
     throw err;
